@@ -13,7 +13,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # CPU-only torch first: the policy runs agent-side, so skip the ~5 GB CUDA wheels.
 RUN pip install --no-cache-dir torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
 
-# The sim stack + HUD SDK. openpi-client over-pins numpy<2; restore it (numba needs numpy<2.5).
+# The sim stack + HUD SDK. Same numpy restore as pyproject's uv override
+# (openpi-client pins numpy<2; LeRobot / numba need 2.x).
 RUN pip install --no-cache-dir "lerobot[libero]" \
         "hud[robot]" \
     && pip install --no-cache-dir "numpy>=2.2,<2.5"

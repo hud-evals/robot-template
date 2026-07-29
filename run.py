@@ -1,14 +1,15 @@
 """SmolVLA x LIBERO: run the benchmark and report a success rate.
 
-    MUJOCO_GL=egl python run.py
+    MUJOCO_GL=egl uv run python run.py
+    HUD_DOCKER_ENV=hud-libero-env uv run python run.py   # sim in Docker (README)
 
 With HUD_API_KEY set, rollouts stream to the trace viewer on hud.ai.
-See README for the Docker path (sim in a container, no local LIBERO).
 """
 
 from __future__ import annotations
 
 import asyncio
+import os
 from pathlib import Path
 
 import torch
@@ -16,7 +17,7 @@ from lerobot.policies.factory import make_pre_post_processors
 from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
 
 from hud.agents.robot import LeRobotAdapter, LeRobotModel, RobotAgent
-from hud.eval import LocalRuntime, Task, Taskset
+from hud.eval import DockerRuntime, LocalRuntime, Task, Taskset
 
 CHECKPOINT = "lerobot/smolvla_libero"
 SUITE = "libero_spatial"  # LIBERO task suite
@@ -44,11 +45,12 @@ async def main() -> None:
         Task(env="libero", id="episode", args={"task_suite": SUITE, "task_id": t})
         for t in range(N_TASKS)
     ]
-    # LocalRuntime runs the sim in-process; swap in DockerRuntime for the container path (README).
-    job = await Taskset("smolvla-libero", tasks).run(
-        SmolVLAAgent(),
-        runtime=LocalRuntime(ENV_MODULE, ready_timeout=600.0),
+    # Local by default; HUD_DOCKER_ENV=<image> runs the sim in that container instead.
+    image = os.environ.get("HUD_DOCKER_ENV")
+    runtime = (
+        DockerRuntime(image) if image else LocalRuntime(ENV_MODULE, ready_timeout=600.0)
     )
+    job = await Taskset("smolvla-libero", tasks).run(SmolVLAAgent(), runtime=runtime)
 
     rewards = [run.reward or 0.0 for run in job.runs]
     for task, reward in zip(tasks, rewards, strict=True):

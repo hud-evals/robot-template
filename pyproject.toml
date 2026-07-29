@@ -2,7 +2,7 @@
 name = "robot-template"
 version = "0.1.0"
 description = "SmolVLA x LIBERO over HUD's robot capability"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 
 dependencies = [
     "hud[robot]>=0.6.10",              # Environment, env.gym, RobotAgent, openpi/0 codec
@@ -10,4 +10,6 @@ dependencies = [
 ]
 
 [tool.uv]
-package = false  # run in place (python run.py), not installed
+package = false  # run in place (uv run python run.py), not installed
+# openpi-client over-pins numpy<2; LeRobot needs 2.x (same restore as Dockerfile.hud).
+override-dependencies = ["numpy>=2.2,<2.5"]
